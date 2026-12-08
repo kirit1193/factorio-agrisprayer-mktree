@@ -1,0 +1,12 @@
+{
+  "name": "agrisprayer-mk-tree",
+  "version": "0.1.0",
+  "title": "Agrisprayer Mk Tree",
+  "author": "kirit",
+  "homepage": "https://github.com/kirit1193/factorio-agrisprayer-mktree",
+  "description": "Your factory has a tree problem. The Agrisprayer Mk Tree is the answer: a handheld biocide sprayer with absurd range and a brutal fire rate. It burns forests down in green flame and physically cannot harm biters, buildings or belts.\n\nBiocide is cheap: ten wood and ten stone make a hundred canisters. Build your dream factory. The forest was in the way.",
+  "factorio_version": "2.1",
+  "dependencies": [
+    "base >= 2.1"
+  ]
+}

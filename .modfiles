@@ -1,0 +1,15 @@
+info.json
+changelog.txt
+LICENSE
+README.md
+thumbnail.png
+data.lua
+data-updates.lua
+control.lua
+settings.lua
+locale/**/*.cfg
+graphics/biocide.png
+graphics/agrisprayer.png
+lib/*.lua
+prototypes/*.lua
+scripts/*.lua

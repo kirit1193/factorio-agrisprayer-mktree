@@ -1,0 +1,10 @@
+---------------------------------------------------------------------------------------------------
+Version: 0.1.0
+Date: 2026-12-08
+  Features:
+    - Handheld sprayer that only damages trees
+    - Biocide ammo: 10 wood + 10 stone for 100 canisters of 10 000 shots
+    - Trees burn in green flame at five times a vanilla flame's damage rate
+    - No pollution
+    - Works on modded trees, including ones implemented as scenery
+

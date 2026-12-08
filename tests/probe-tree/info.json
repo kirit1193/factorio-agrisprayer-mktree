@@ -1,0 +1,11 @@
+{
+  "name": "probe-tree",
+  "version": "0.1.0",
+  "title": "Agrisprayer Mk Tree test probe",
+  "author": "kirit",
+  "description": "Test-only entities used by tools/dev-test.ps1. Not part of the published mod.",
+  "factorio_version": "2.1",
+  "dependencies": [
+    "base >= 2.1"
+  ]
+}
