@@ -17,7 +17,7 @@ Recipes: gun 50 iron plates. Biocide 10 wood + 10 stone for 100 canisters.
 ## Damage
 
 Trees within 2.5 tiles of a flame landing catch fire. A burning tree takes the
-vanilla tree-fire damage per hit five times per tick, for up to 5 seconds.
+vanilla tree-fire damage per hit three and a half times per tick, for up to 5 seconds.
 
 Only trees are damaged. The stream and the fire entity carry no damage effects;
 `scripts/burn.lua` applies every point of damage itself, after checking each

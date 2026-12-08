@@ -9,9 +9,9 @@ local PLANTS_SETTING = "agrisprayer-mk-tree-burn-plants"
 local DAMAGE_TYPE = "fire"
 local RADIUS = 2.5
 
--- five hits of vanilla-sized damage per tick: five times the rate, not a
--- bigger hit
-local BURN_HITS_PER_TICK = 5
+-- 3.5 hits of vanilla-sized damage per tick: a higher rate, not a bigger hit.
+-- The fraction carries between ticks.
+local BURN_HITS_PER_TICK = 3.5
 local BURN_INTERVAL = 1
 local BURN_DURATION = 300
 burn.BURN_INTERVAL = BURN_INTERVAL
@@ -184,8 +184,11 @@ function burn.on_burn_tick()
       end
       local force = game.forces[record.force] or game.forces.neutral
       local damage = native_tree_fire_damage()
+      record.credit = (record.credit or 0) + BURN_HITS_PER_TICK
+      local hits = math.floor(record.credit)
+      record.credit = record.credit - hits
       -- source is left nil: `cause` is what shows up as the killer.
-      for _ = 1, BURN_HITS_PER_TICK do
+      for _ = 1, hits do
         tree.damage(damage, force, DAMAGE_TYPE, nil, cause)
         if not tree.valid then break end
       end
@@ -294,4 +297,5 @@ function burn.on_configuration_changed()
 end
 
 return burn
+
 

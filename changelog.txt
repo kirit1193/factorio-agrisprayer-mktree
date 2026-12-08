@@ -1,4 +1,11 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.1.2
+Date: 2026-12-09
+  Balancing:
+    - Burn rate reduced from five to three and a half times a flamethrower flame
+  Changes:
+    - Removed the item tooltip descriptions
+---------------------------------------------------------------------------------------------------
 Version: 0.1.1
 Date: 2026-12-09
   Changes:
