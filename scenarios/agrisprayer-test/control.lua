@@ -108,13 +108,18 @@ local function build_rig(center)
 end
 
 local function build_probe_rig(center)
-  local built = { trees = {}, chests = {}, farms = {} }
+  local built = { trees = {}, chests = {}, farms = {}, containers = {} }
 
   local chest = surface.create_entity({ name = "wooden-chest", position = center, force = "neutral" })
   if chest then built.chests[#built.chests + 1] = chest end
 
   local farm = surface.create_entity({ name = "probe-tree-farm", position = { center.x, center.y + 1.2 }, force = "neutral" })
   if farm then built.farms[#built.farms + 1] = farm end
+
+  -- container named "tree" that drops wood: name and drops both pass, only the
+  -- prototype type disqualifies it
+  local probe_chest = surface.create_entity({ name = "probe-tree-chest", position = { center.x, center.y - 1.2 }, force = "neutral" })
+  if probe_chest then built.containers[#built.containers + 1] = probe_chest end
 
   for _, o in ipairs(ring(center, 2.2, 6)) do
     local tree = surface.create_entity({ name = "probe-tree", position = { o[1], o[2] }, force = "neutral" })
@@ -216,12 +221,14 @@ local function evaluate_probe()
   local extra = tree_names()
   check(listed(extra, "probe-tree"), "classifier accepted a scenery tree that drops wood")
   check(not listed(extra, "probe-tree-farm"), "classifier rejected a 'tree farm' that drops iron")
+  check(not listed(extra, "probe-tree-chest"), "classifier rejected a container named tree that drops wood")
 
   local damaged, dead = count_hit(rig_p.trees)
   check(dead + damaged >= #rig_p.trees - 1,
     "scenery trees were burned (dead " .. dead .. ", damaged " .. damaged .. " of " .. #rig_p.trees .. ")")
   check(chests_intact(rig_p), "probe control chest took no damage")
   check(untouched(rig_p.farms), "the 'tree farm' building took no damage")
+  check(untouched(rig_p.containers), "the tree-named container took no damage")
 end
 
 local function finish()
@@ -307,3 +314,4 @@ script.on_event(defines.events.on_tick, function(event)
     end
   end
 end)
+

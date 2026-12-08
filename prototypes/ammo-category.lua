@@ -1,5 +1,5 @@
--- A private ammo category keeps the fuel injector out of every other weapon in
--- the game, and every other weapon's ammo out of the Mk Tree.
+-- A private ammo category keeps Biocide out of every other weapon, and every
+-- other weapon's ammo out of the Agrisprayer.
 
 local util = require("lib.util")
 
@@ -15,3 +15,4 @@ data:extend({
     subgroup = "ammo-category"
   }
 })
+

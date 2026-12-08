@@ -46,13 +46,32 @@ attack.range = 35
 attack.min_range = 1.5
 attack.movement_slow_down_factor = 0.4
 
--- Exactly one ammo category, ours. `ammo_categories` and `ammo_type` are the
--- alternatives a mod may have set on the source prototype; leaving either in
--- place next to `ammo_category` is at best ambiguous and at worst a load error.
+-- Exactly one ammo category, ours. ammo_categories and ammo_type are the
+-- alternatives a mod may have set on the source prototype; either would sit
+-- next to ammo_category and is at best ambiguous, at worst a load error.
 attack.ammo_category = "agrisprayer-mk-tree"
 attack.ammo_categories = nil
 attack.ammo_type = nil
 attack.fluids = nil
+
+-- Pitch the firing loop up so it reads as a sprayer rather than a flamethrower
+-- roar. Sound.speed is playback rate, which takes the pitch with it.
+local SOUND_PITCH = 1.5
+local SOUND_PITCH_SPREAD = 0.06
+
+local function set_pitch(node)
+  if type(node) ~= "table" then return end
+  if node.filename then
+    node.min_speed = SOUND_PITCH - SOUND_PITCH_SPREAD
+    node.max_speed = SOUND_PITCH + SOUND_PITCH_SPREAD
+    if node.volume then node.volume = node.volume * 0.8 end
+  end
+  for _, child in pairs(node) do
+    if type(child) == "table" then set_pitch(child) end
+  end
+end
+
+set_pitch(attack.cyclic_sound)
 
 data:extend({ gun })
 

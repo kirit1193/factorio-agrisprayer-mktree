@@ -9,9 +9,12 @@ local PLANTS_SETTING = "agrisprayer-mk-tree-burn-plants"
 local DAMAGE_TYPE = "fire"
 local RADIUS = 2.5
 
--- 3.5 hits of vanilla-sized damage per tick: a higher rate, not a bigger hit.
--- The fraction carries between ticks.
-local BURN_HITS_PER_TICK = 3.5
+-- Hits of vanilla-sized damage per tick: a higher rate, not a bigger hit. Each
+-- tree picks a rate between these two when it catches, derived from its
+-- position so it is deterministic for every client. The fraction carries
+-- between ticks.
+local BURN_RATE_MIN = 1.5
+local BURN_RATE_MAX = 2.5
 local BURN_INTERVAL = 1
 local BURN_DURATION = 300
 burn.BURN_INTERVAL = BURN_INTERVAL
@@ -20,10 +23,19 @@ burn.BURN_INTERVAL = BURN_INTERVAL
 local TYPES_TREES = { "tree" }
 local TYPES_TREES_PLANTS = { "tree", "plant" }
 
+-- Scenery types a modded tree may legitimately use. Anything else is never
+-- considered by the name-based fallback, so a building cannot be selected no
+-- matter what it is called or what it drops when mined.
+local TYPES_EXTRA_TREES = {
+  ["simple-entity"] = true,
+  ["simple-entity-with-owner"] = true,
+  ["simple-entity-with-force"] = true
+}
+
 -- Entities that are not prototype type "tree" are only treated as trees when
--- their name/order/group/subgroup says tree AND mining them yields something
--- wood-like. That second condition is what stops a building called
--- "tree-farm" from being set on fire.
+-- they are scenery, their name/order/group/subgroup contains "tree" or "stump"
+-- as a whole word, AND mining them yields something wood-like. All three
+-- conditions are required; a building fails the first one outright.
 local TREE_KEYWORDS = { "tree", "stump" }
 local WOOD_KEYWORDS = { "wood" }
 
@@ -47,6 +59,14 @@ local function contains_keyword(text, keywords)
     if string.find(text, keywords[i], 1, true) then return true end
   end
   return false
+end
+
+--- True if "tree" or "stump" is a whole word in the label, so
+--- "fastwood-forestry" does not match but "tree-01" and "probe-tree" do.
+local function has_tree_token(label)
+  local normalized = "|" .. string.gsub(label, "[^%a%d]", "|") .. "|"
+  return string.find(normalized, "|tree|", 1, true) ~= nil
+    or string.find(normalized, "|stump|", 1, true) ~= nil
 end
 
 -- Tree classification -------------------------------------------------------
@@ -85,14 +105,14 @@ function burn.rebuild_tree_cache()
   local ok = pcall(function()
     for name, prototype in pairs(entity_prototypes or {}) do
       local kind = prototype.type
-      if kind ~= "tree" and kind ~= "plant" then
+      if kind ~= "tree" and kind ~= "plant" and TYPES_EXTRA_TREES[kind] then
         local label = table.concat({
           name,
           prototype.order or "",
           tostring(prototype.group or ""),
           tostring(prototype.subgroup or "")
         }, "|")
-        if contains_keyword(label, TREE_KEYWORDS) and drops_wood(prototype) then
+        if has_tree_token(label) and drops_wood(prototype) then
           names[#names + 1] = name
           set[name] = true
         end
@@ -121,7 +141,9 @@ local function is_burnable(entity, burn_plants)
   if kind == "tree" then return true end
   if kind == "plant" then return burn_plants end
   local set = storage.extra_tree_set
-  return set ~= nil and set[entity.name] == true
+  if set == nil or set[entity.name] ~= true then return false end
+  -- second gate: even if a name reached the set, only scenery may be burned
+  return TYPES_EXTRA_TREES[kind] == true
 end
 
 -- Burn ----------------------------------------------------------------------
@@ -158,10 +180,15 @@ local function ignite(tree, force, cause)
     end
   end
 
+  local spread = BURN_RATE_MAX - BURN_RATE_MIN
+  local sample = (math.floor(tree.position.x * 100) * 7919
+    + math.floor(tree.position.y * 100) * 104729) % 1000
+
   burning[#burning + 1] = {
     entity = tree,
     ticks = BURN_DURATION,
-    force = force.name,
+    rate = BURN_RATE_MIN + spread * (sample / 1000),
+    force = force,
     cause = cause
   }
   return true
@@ -171,20 +198,26 @@ end
 function burn.on_burn_tick()
   local burning = storage.burning
   if not burning or #burning == 0 then return end
+
+  local damage = native_tree_fire_damage()
+  local neutral = game.forces.neutral
+
   for i = #burning, 1, -1 do
     local record = burning[i]
     local tree = record.entity
     if not (tree and tree.valid) then
-      table.remove(burning, i)
+      burning[i] = burning[#burning]
+      burning[#burning] = nil
     else
       local cause = record.cause
       if cause and not cause.valid then
         cause = nil
         record.cause = nil
       end
-      local force = game.forces[record.force] or game.forces.neutral
-      local damage = native_tree_fire_damage()
-      record.credit = (record.credit or 0) + BURN_HITS_PER_TICK
+      local force = record.force
+      if not (force and force.valid) then force = neutral end
+
+      record.credit = (record.credit or 0) + (record.rate or BURN_RATE_MAX)
       local hits = math.floor(record.credit)
       record.credit = record.credit - hits
       -- source is left nil: `cause` is what shows up as the killer.
@@ -194,7 +227,8 @@ function burn.on_burn_tick()
       end
       record.ticks = record.ticks - BURN_INTERVAL
       if record.ticks <= 0 or not tree.valid then
-        table.remove(burning, i)
+        burning[i] = burning[#burning]
+        burning[#burning] = nil
       end
     end
   end
@@ -297,5 +331,8 @@ function burn.on_configuration_changed()
 end
 
 return burn
+
+
+
 
 
